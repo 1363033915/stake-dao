@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StakeDAO · 治理代币、质押挖矿与 DEX</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">◆</div>
+        <div class="brand-text">
+          <h1>StakeDAO</h1>
+          <p>治理代币 · 质押挖矿 · DEX 兑换 · 链上治理</p>
+        </div>
+      </div>
+      <div class="wallet">
+        <span class="chain-badge" id="chainBadge">连接中…</span>
+        <div class="account-box">
+          <select id="accountSelect" aria-label="选择账户"></select>
+          <span class="addr" id="accountAddr">—</span>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="stats" id="stats">
+        <article class="stat">
+          <span class="stat-label">SDT 余额</span>
+          <strong class="stat-value" id="statBalance">—</strong>
+        </article>
+        <article class="stat">
+          <span class="stat-label">投票权</span>
+          <strong class="stat-value" id="statVotes">—</strong>
+        </article>
+        <article class="stat">
+          <span class="stat-label">我的质押</span>
+          <strong class="stat-value" id="statStaked">—</strong>
+        </article>
+        <article class="stat">
+          <span class="stat-label">待领奖励</span>
+          <strong class="stat-value accent" id="statEarned">—</strong>
+        </article>
+        <article class="stat">
+          <span class="stat-label">全池质押</span>
+          <strong class="stat-value" id="statTotal">—</strong>
+        </article>
+        <article class="stat">
+          <span class="stat-label">剩余奖励预算</span>
+          <strong class="stat-value" id="statRemaining">—</strong>
+        </article>
+      </section>
+
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="staking" role="tab">质押</button>
+        <button class="tab" data-tab="dex" role="tab">兑换</button>
+        <button class="tab" data-tab="governance" role="tab">治理</button>
+        <button class="tab" data-tab="tools" role="tab">演示工具</button>
+      </nav>
+
+      <!-- ---------------------------------------------------------- -->
+      <section class="panel" id="panel-staking">
+        <div class="grid-2">
+          <div class="card">
+            <h2>质押 SDT</h2>
+            <p class="hint">质押后按份额与时间线性累积奖励，当前奖励周期为 7 天。</p>
+
+            <label class="field-label" for="stakeAmount">质押数量</label>
+            <div class="input-row">
+              <input id="stakeAmount" type="number" min="0" step="1" placeholder="0.0" />
+              <button class="btn ghost small" id="maxBtn">最大</button>
+            </div>
+            <div class="hint-row">
+              <span>已授权额度：<b id="allowanceText">—</b></span>
+            </div>
+            <div class="actions">
+              <button class="btn ghost" id="approveBtn">授权</button>
+              <button class="btn primary" id="stakeBtn">质押</button>
+            </div>
+
+            <div class="divider"></div>
+
+            <h3>赎回</h3>
+            <label class="field-label" for="withdrawAmount">赎回数量</label>
+            <div class="input-row">
+              <input id="withdrawAmount" type="number" min="0" step="1" placeholder="0.0" />
+              <button class="btn ghost small" id="maxWithdrawBtn">全部</button>
+            </div>
+            <div class="actions">
+              <button class="btn ghost" id="withdrawBtn">赎回</button>
+              <button class="btn danger" id="exitBtn">退出并领取</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>我的收益</h2>
+            <div class="kv">
+              <div>
+                <span>待领取奖励</span>
+                <strong id="earnedValue" class="accent">—</strong>
+              </div>
+              <div>
+                <span>我的质押</span>
+                <strong id="stakedValue">—</strong>
+              </div>
+              <div>
+                <span>占全池比例</span>
+                <strong id="shareValue">—</strong>
+              </div>
+            </div>
+            <button class="btn primary wide" id="claimBtn">领取奖励</button>
+
+            <div class="divider"></div>
+
+            <h3>奖池状态</h3>
+            <div class="kv compact">
+              <div>
+                <span>每秒发放</span>
+                <strong id="rateValue">—</strong>
+              </div>
+              <div>
+                <span>本轮结束</span>
+                <strong id="periodValue">—</strong>
+              </div>
+              <div>
+                <span>剩余预算</span>
+                <strong id="remainingValue">—</strong>
+              </div>
+            </div>
+            <p class="hint small">
+              奖励由 <code>rewardPerToken</code> 累积器计算，领取任意次数都不会增加他人成本。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------------------------------------------------------- -->
+      <section class="panel hidden" id="panel-dex">
+        <div class="card kline-card">
+          <div class="kline-head">
+            <div>
+              <h2>SDT / dUSD K 线</h2>
+              <p class="hint">由链上 Swap 事件聚合：开高低收来自该时间段内的成交价，成交量以 dUSD 计价。</p>
+            </div>
+            <div class="kline-meta">
+              <div class="kline-last">
+                <span>最新价</span>
+                <b id="klineLast">—</b>
+                <em id="klineChange">—</em>
+              </div>
+              <div class="kline-intervals" id="klineIntervals"></div>
+            </div>
+          </div>
+          <div class="kline-wrap">
+            <canvas id="klineCanvas"></canvas>
+            <div class="kline-tooltip" id="klineTooltip"></div>
+          </div>
+          <div class="kline-legend" id="klineInfo">移动鼠标查看单根 K 线详情</div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h2>兑换</h2>
+            <p class="hint">恒定乘积 AMM（x · y = k）。每笔交易收 0.3% 手续费，留在池中归流动性提供者所有。</p>
+
+            <label class="field-label" for="dexFrom">支付</label>
+            <div class="swap-row">
+              <select id="dexFrom" aria-label="支付代币"></select>
+              <input id="dexAmountIn" type="number" min="0" step="any" placeholder="0.0" />
+            </div>
+            <div class="hint-row spread">
+              <span>余额：<b id="dexFromBalance">—</b></span>
+              <button class="btn ghost small" id="dexMaxBtn">最大</button>
+            </div>
+
+            <div class="swap-flip-row">
+              <button class="btn ghost small" id="dexFlipBtn" title="交换兑换方向">⇅ 交换方向</button>
+            </div>
+
+            <label class="field-label" for="dexTo">收到（预计）</label>
+            <div class="swap-row">
+              <select id="dexTo" aria-label="接收代币"></select>
+              <input id="dexAmountOut" type="text" readonly placeholder="0.0" />
+            </div>
+            <div class="hint-row">
+              <span>余额：<b id="dexToBalance">—</b></span>
+            </div>
+
+            <div class="quote-box">
+              <div><span>价格</span><b id="dexRate">—</b></div>
+              <div><span>价格影响</span><b id="dexPriceImpact">—</b></div>
+              <div>
+                <span>滑点容忍
+                  <select id="dexSlippage" class="inline-select">
+                    <option value="0.5">0.5%</option>
+                    <option value="1" selected>1%</option>
+                    <option value="3">3%</option>
+                    <option value="10">10%</option>
+                  </select>
+                </span>
+                <b id="dexMinOut">—</b>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button class="btn ghost" id="dexApproveBtn">授权</button>
+              <button class="btn primary" id="dexSwapBtn">兑换</button>
+            </div>
+            <p class="hint small" id="dexAllowanceText">已授权额度：—</p>
+          </div>
+
+          <div class="card">
+            <h2>流动性池 SDT / dUSD</h2>
+            <div class="kv compact">
+              <div>
+                <span>池中 SDT</span>
+                <strong id="dexReserveSdt">—</strong>
+              </div>
+              <div>
+                <span>池中 dUSD</span>
+                <strong id="dexReserveUsd">—</strong>
+              </div>
+              <div>
+                <span>当前价格</span>
+                <strong id="dexPrice">—</strong>
+              </div>
+              <div>
+                <span>我的 LP</span>
+                <strong id="dexMyLp">—</strong>
+              </div>
+              <div>
+                <span>占池比例</span>
+                <strong id="dexLpShare">—</strong>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <h3>添加流动性</h3>
+            <div class="form-grid">
+              <div>
+                <label class="field-label" for="dexAddSdt">SDT 数量</label>
+                <input id="dexAddSdt" type="number" min="0" step="any" placeholder="0.0" />
+              </div>
+              <div>
+                <label class="field-label" for="dexAddUsd">dUSD 数量</label>
+                <input id="dexAddUsd" type="number" min="0" step="any" placeholder="0.0" />
+              </div>
+            </div>
+            <p class="hint small" id="dexAddHint">按当前储备比例存入；两者数量不等时路由会自动取较稀缺的一边。</p>
+            <div class="actions">
+              <button class="btn primary" id="dexAddBtn">添加流动性</button>
+            </div>
+
+            <div class="divider"></div>
+
+            <h3>移除流动性</h3>
+            <label class="field-label" for="dexRemoveLp">LP 数量</label>
+            <div class="input-row">
+              <input id="dexRemoveLp" type="number" min="0" step="any" placeholder="0.0" />
+              <button class="btn ghost small" id="dexRemoveMaxBtn">全部</button>
+            </div>
+            <div class="actions">
+              <button class="btn ghost" id="dexRemoveBtn">移除流动性</button>
+            </div>
+            <p class="hint small" id="dexRemovePreview">—</p>
+
+            <div class="divider"></div>
+
+            <div class="actions">
+              <button class="btn ghost" id="dexFaucetBtn">领取 10,000 dUSD（每小时一次）</button>
+            </div>
+            <p class="hint small">dUSD 只是本地演示用的稳定币，没有真实价值。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------------------------------------------------------- -->
+      <section class="panel hidden" id="panel-governance">
+        <div class="card">
+          <h2>创建提案</h2>
+          <p class="hint">
+            提案内容会被编码为对目标合约的调用，通过后由时间锁延迟执行。投票延迟 5 分钟，投票期 1 小时，法定人数 4%。
+          </p>
+
+          <div class="form-grid">
+            <div>
+              <label class="field-label" for="proposalTarget">目标合约</label>
+              <select id="proposalTarget"></select>
+            </div>
+            <div>
+              <label class="field-label" for="proposalAction">调用方法</label>
+              <select id="proposalAction"></select>
+            </div>
+          </div>
+          <div id="proposalParams" class="form-grid"></div>
+
+          <label class="field-label" for="proposalDescription">提案说明</label>
+          <textarea id="proposalDescription" rows="3" placeholder="例如：调整质押奖励周期为 3 天"></textarea>
+
+          <div class="actions">
+            <button class="btn primary" id="proposeBtn">提交提案</button>
+          </div>
+          <p class="hint small" id="proposalPreview"></p>
+        </div>
+
+        <div class="proposals-head">
+          <h2>提案列表</h2>
+          <span class="hint small" id="proposalCount"></span>
+        </div>
+        <div id="proposalList" class="proposals"></div>
+      </section>
+
+      <!-- ---------------------------------------------------------- -->
+      <section class="panel hidden" id="panel-tools">
+        <div class="grid-2">
+          <div class="card">
+            <h2>链上时间</h2>
+            <p class="hint">治理流程依赖时间推进。本地链不会自动出块，可用下面的按钮快进时间。</p>
+            <div class="kv">
+              <div>
+                <span>当前区块时间</span>
+                <strong id="chainTime">—</strong>
+              </div>
+              <div>
+                <span>区块高度</span>
+                <strong id="blockNumber">—</strong>
+              </div>
+              <div>
+                <span>投票延迟 / 投票期</span>
+                <strong id="govParams">—</strong>
+              </div>
+              <div>
+                <span>时间锁延迟</span>
+                <strong id="timelockDelay">—</strong>
+              </div>
+            </div>
+            <div class="actions wrap">
+              <button class="btn ghost" data-advance="600">+10 分钟</button>
+              <button class="btn ghost" data-advance="3600">+1 小时</button>
+              <button class="btn ghost" data-advance="86400">+1 天</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>合约地址</h2>
+            <div class="addresses" id="addressList"></div>
+            <p class="hint small">
+              这些地址由 <code>scripts/deploy.js</code> 自动写入 <code>frontend/deployments.json</code>。
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast" id="toast"></div>
+    <script src="./vendor/ethers.umd.min.js"></script>
+    <script src="./kline.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>

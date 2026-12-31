@@ -1,0 +1,12 @@
+node_modules/
+artifacts/
+cache/
+cache_forge/
+out/
+serve.log
+.env
+*.log
+coverage/
+coverage.json
+typechain-types/
+.DS_Store

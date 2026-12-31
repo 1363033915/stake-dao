@@ -34,12 +34,14 @@ stake-dao/
 │   └── Dex.test.js           # 16 个用例：建池、加/remove 流动性、兑换公式、滑点、多跳、水龙头
 ├── scripts/
 │   ├── deploy.js             # 一键部署 + 角色接线 + 分配 + 注入奖励 + 导出前端配置
-│   ├── seed-demo.js          # 演示数据：质押、创建提案、投票
+│   ├── seed-demo.js          # 演示数据：质押、创建提案、投票、DEX 兑换与流动性
+│   ├── seed-history.js       # 生成 48 笔跨时间的演示成交，让 K 线图有走势可看
 │   └── serve.js              # 零依赖静态服务器（前端用）
 ├── frontend/
 │   ├── index.html            # 四个页签：质押 / 兑换 / 治理 / 演示工具
 │   ├── styles.css
 │   ├── app.js                # ethers v6 直连本地链，无打包步骤
+│   ├── kline.js              # 零依赖 Canvas K 线图渲染器（蜡烛 + 成交量 + 十字线悬停）
 │   ├── vendor/ethers.umd.min.js
 │   └── deployments.json      # 由 deploy.js 自动生成（地址 + ABI + 参数）
 ├── ARCHITECTURE.md           # 架构、模块职责、权限矩阵、时序图
@@ -91,6 +93,7 @@ npm run node
 ```bash
 npm run deploy:local
 npm run seed:local
+npm run seed:history   # 可选：生成 K 线演示走势
 ```
 
 `deploy.js` 会完成：部署 GovToken、Timelock、Governor、StakingRewards，以及 DEX 的 DemoUSD / DexFactory / DexRouter / SDT-dUSD 交易对；把时间锁的提案/执行/取消权交给 Governor；给 5 个演示账户分配 SDT 并自我委托；注入 500 万 SDT 的 7 天奖励预算；以 1,000,000 SDT 对 1,000,000 dUSD 注入初始流动性；给演示账户各发 10 万 dUSD；最后把质押合约所有权以两步移交的方式挂到时间锁上。
@@ -111,7 +114,7 @@ npm run serve
 
 - **连接方式**：直接读取本地链的 `eth_accounts`，用节点已解锁账户签名，不依赖 MetaMask；顶部下拉可切换 20 个账户。
 - **质押页**：授权 → 质押 → 赎回 → 领取 → 一键退出；实时显示待领奖励、占池比例、每秒速率、本轮剩余时间。
-- **兑换页**：显示 SDT/dUSD 池子的储备、价格与我的 LP 份额；输入数量实时报价（含价格影响与手续费）、可切换滑点容忍与兑换方向；额度不足时先自动授权；支持按比例添加流动性、输入 LP 数量移除流动性并预览可取回的两种资产；dUSD 水龙头每小时可领 10,000。
+- **兑换页**：顶部是 SDT/dUSD K 线图（纯 Canvas 绘制，1m/5m/15m/1h/1d 可切换，含成交量与悬停 OHLC 提示，数据来自链上 Swap 事件按成交价聚合）；下方显示池子储备、价格与我的 LP 份额；输入数量实时报价（含价格影响与手续费）、可切换滑点容忍与兑换方向；额度不足时先自动授权；支持按比例添加流动性、输入 LP 数量移除流动性并预览可取回的两种资产；dUSD 水龙头每小时可领 10,000。
 - **治理页**：提案列表带状态徽章、票数、法定人数进度条；可投票、排队、执行；表单可自动生成"目标合约 + 方法 + 参数"的提案编码。
 - **演示工具**：显示链上时间与区块高度；一键快进 10 分钟 / 1 小时 / 1 天，用于跨越投票延迟、投票期与时间锁延迟。
 
